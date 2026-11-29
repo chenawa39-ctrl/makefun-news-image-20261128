@@ -6,6 +6,17 @@ copies it, so the run is deterministic and needs no network.
 """
 import os
 import shutil
+import struct
+
+
+def png_size(path):
+    """Pixel size of a PNG from its IHDR chunk; raises if not a PNG."""
+    with open(path, "rb") as f:
+        head = f.read(33)
+    if len(head) < 33 or head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("%s is not a PNG" % path)
+    width, height = struct.unpack(">II", head[16:24])
+    return width, height
 
 
 def main():
@@ -16,7 +27,8 @@ def main():
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
     os.chmod(dst, 0o644)
-    print("wrote %s (%d bytes)" % (dst, os.path.getsize(dst)))
+    width, height = png_size(dst)
+    print("wrote %s (%d bytes, %dx%d)" % (dst, os.path.getsize(dst), width, height))
 
 
 if __name__ == "__main__":
